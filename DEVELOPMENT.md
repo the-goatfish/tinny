@@ -80,18 +80,19 @@ branch under "Use workflow from", and enter the PR number. The workflow:
    workflow was run from;
 2. runs the whole build workflow again, from scratch, on the PR's current head;
 3. in the `publish` job (the `release` environment):
-   1. fast-forwards the base branch to the release commit and pushes its tag,
-      atomically;
-   2. points the PR's branch at the release commit, which makes GitHub mark the PR
-      merged (if the branch has moved on, it closes the PR with a comment instead);
+   1. force-pushes the PR's branch to its commits as rebased (stopping if anyone has
+      pushed to it since step 2 started);
+   2. fast-forwards the base branch to the release commit and pushes its tag,
+      atomically. The PR's head is now on the base, so GitHub marks it merged (if
+      it doesn't, the workflow closes the PR with a comment);
    3. attests build provenance for the archives;
    4. creates a **draft** GitHub Release with the archives, their checksums, and
       the version's changelog section;
    5. publishes to crates.io (trusted publishing: no stored token);
    6. publishes the GitHub Release.
 
-Releases run one at a time. If the base branch moved since step 2 started, the push
-fails and nothing has been released: run the workflow again. If anything after the
+Releases run one at a time. If the PR's branch or the base branch moved since step 2
+started, the push fails and nothing has been released: run the workflow again. If anything after the
 push fails, fix the cause and re-run the `publish` job: every step skips whatever it
 already did.
 

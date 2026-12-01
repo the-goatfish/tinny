@@ -148,6 +148,24 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
 
+      # GitHub marks a PR merged when a push to its base makes the PR's head
+      # reachable, so first point the PR at its commits as rebased: the
+      # release commit's parent. That's just a rebase of the PR, so it's
+      # harmless if the push to the base then fails.
+      - name: Point the pull request at its rebased commits
+        env:
+          TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git() { command git -c "http.https://github.com/.extraheader=$auth" "$@"; }
+          rebased=$(git rev-parse HEAD~1)
+          if [ "$(git ls-remote origin "refs/heads/$HEAD_REF" | cut -f1)" = "$rebased" ]; then
+            echo "$HEAD_REF is already rebased"
+          elif ! git push --force-with-lease="refs/heads/$HEAD_REF:$HEAD_SHA" origin "$rebased:refs/heads/$HEAD_REF"; then
+            echo "::error::$HEAD_REF has changed since this release started, so nothing was released. Run the workflow again."
+            exit 1
+          fi
+
       # Only ever a fast-forward: if the base moved since prepare, this fails
       # and nothing has been released. Run the workflow again.
       - name: Push to the base branch, with the tag
@@ -163,24 +181,16 @@ jobs:
             git push --atomic origin "HEAD:refs/heads/$BASE_REF" "refs/tags/$TAG"
           fi
 
-      # GitHub marks a PR merged once its head commit is on the base branch.
-      # If the branch has moved on since, close the PR instead.
-      - name: Mark the pull request merged
+      - name: Check the pull request is merged
         env:
-          TOKEN: ${{ steps.app.outputs.token }}
           GH_TOKEN: ${{ steps.app.outputs.token }}
         run: |
-          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
-          git() { command git -c "http.https://github.com/.extraheader=$auth" "$@"; }
-          if [ "$(git ls-remote origin "refs/heads/$HEAD_REF" | cut -f1)" != "$(git rev-parse HEAD)" ]; then
-            git push --force-with-lease="refs/heads/$HEAD_REF:$HEAD_SHA" origin "HEAD:refs/heads/$HEAD_REF" ||
-              echo "::warning::$HEAD_REF has moved on since the release started; closing #$PR instead"
-          fi
           for _ in 1 2 3 4 5 6; do
-            [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .merged)" = true ] && exit 0
+            [ "$(gh api "repos/$GH_REPO/pulls/$PR" --jq .merged)" = true ] && exit 0
             sleep 5
           done
-          if [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .state)" = open ]; then
+          echo "::warning::GitHub didn't mark #$PR merged; closing it instead"
+          if [ "$(gh api "repos/$GH_REPO/pulls/$PR" --jq .state)" = open ]; then
             gh pr close "$PR" --comment "Released in $TAG ($(git rev-parse HEAD))."
           fi
 
@@ -188,22 +198,28 @@ jobs:
         with:
           subject-path: ${{ runner.temp }}/dist/*.tar.gz
 
+      # `gh release view TAG` can't see drafts (they aren't attached to their
+      # tag until published), so these two steps find the release by listing.
+      # A draft is never public, so on a re-run it's simply replaced.
       - name: Draft the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           NOTES: ${{ runner.temp }}/prepared/release-notes.md
         working-directory: ${{ runner.temp }}/dist
         run: |
-          if ! draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null); then
-            prerelease=()
-            [[ $VERSION == *-* ]] && prerelease=(--prerelease)
-            gh release create "$TAG" --draft --verify-tag "${prerelease[@]}" \
-              --title "$TAG" --notes-file "$NOTES" ./*.tar.gz ./*.sha256 SHA256SUMS
-          elif [ "$draft" = true ]; then
-            gh release upload "$TAG" --clobber ./*.tar.gz ./*.sha256 SHA256SUMS
-          else
+          release=$(gh api --paginate "repos/$GH_REPO/releases" \
+            --jq ".[] | select(.tag_name == \"$TAG\") | \"\(.id) \(.draft)\"")
+          read -r id draft <<<"$release" || true
+          if [ "${draft:-}" = false ]; then
             echo "$TAG is already published"
+            exit 0
+          elif [ "${draft:-}" = true ]; then
+            gh api --silent -X DELETE "repos/$GH_REPO/releases/$id"
           fi
+          prerelease=()
+          [[ $VERSION == *-* ]] && prerelease=(--prerelease)
+          gh release create "$TAG" --draft --verify-tag "${prerelease[@]}" \
+            --title "$TAG" --notes-file "$NOTES" ./*.tar.gz ./*.sha256 SHA256SUMS
 
       - name: Check whether crates.io has this version
         id: crate
@@ -237,8 +253,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]; then
-            gh release edit "$TAG" --draft=false
-          else
-            echo "$TAG is already published"
-          fi
+          release=$(gh api --paginate "repos/$GH_REPO/releases" \
+            --jq ".[] | select(.tag_name == \"$TAG\") | \"\(.id) \(.draft)\"")
+          read -r id draft <<<"$release" || true
+          case "${draft:-}" in
+            true) gh api --silent -X PATCH "repos/$GH_REPO/releases/$id" -F draft=false ;;
+            false) echo "$TAG is already published" ;;
+            *) echo "::error::There's no GitHub Release for $TAG"; exit 1 ;;
+          esac
