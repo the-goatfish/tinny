@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.0.1-pre.4] - 2026-12-02
+
+
+### Functional
+- Temporary commit, drop me later ([750418a](https://github.com/the-goatfish/tinny/commit/750418a8e4a2abfcf2a0ce1d514259091d6e7397))
+
+### Chore
+- Update release process ([cb1a6e1](https://github.com/the-goatfish/tinny/commit/cb1a6e1917920ab57f0367f8155b9b8012f6827e))
+
 ## [0.0.1-pre.3] - 2026-11-19
 
 
