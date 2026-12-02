@@ -38,6 +38,10 @@ jobs:
   # Stage 0: make the commit everything else checks.
   prepare:
     name: Prepare release commit
+    # The release App only pushes commits its release run has just checked
+    # (the PR's rebased branch, then the release itself). Every other job
+    # needs this one, so they're skipped too.
+    if: github.event_name != 'push' || github.actor != 'tinny-release[bot]'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.prepare.outputs.version }}

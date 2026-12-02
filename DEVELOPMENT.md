@@ -53,7 +53,8 @@ merge is a release.
 
 ### Build (`.github/workflows/build.yaml`)
 
-Runs on every push. It doesn't check the branch as pushed, but the commit a release
+Runs on every push, except the release App's (a release has just checked those
+commits). It doesn't check the branch as pushed, but the commit a release
 of it would create: [`scripts/prepare-release.sh`](scripts/prepare-release.sh)
 rebases it onto the base branch (the `RELEASE_BASE_BRANCH` repository variable, or
 the default branch), sets the version [git-cliff] computes from the commits since
