@@ -25,7 +25,7 @@ pub struct CanOpener {
 impl CanOpener {
     /// Creates a new `CanOpener` with a fresh, randomly generated KDF salt.
     ///
-    /// The default Argon2id parameters (m_cost, t_cost, p_cost) are utilized.
+    /// Uses the default Argon2id values for memory, time, and parallelism.
     pub fn new() -> Result<Self> {
         let salt = make_salt()?;
         let phc = format!(
