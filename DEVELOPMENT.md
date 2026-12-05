@@ -125,9 +125,10 @@ step after the archives are downloaded and verified.
 - A `release` environment, limited to the base branches (`main`, `crate-testing`),
   with the App's client ID as variable `RELEASE_APP_CLIENT_ID` and its private key as
   secret `RELEASE_APP_PRIVATE_KEY`.
-- A ruleset on the base branches: require a pull request, require linear history,
-  block force pushes and deletion, with the App allowed to bypass. Then a release is
-  the only way onto them.
+- A ruleset on the base branches: restrict updates, require linear history, block
+  force pushes, restrict deletions, with only the App allowed to bypass. Then a
+  release is the only way onto them: "restrict updates" also refuses the PR's Merge
+  button, which "require a pull request" wouldn't.
 - crates.io trusted publishing for the crate: repository `the-goatfish/tinny`,
   workflow `release.yml`, environment `release`.
 - Optionally, a `RELEASE_BASE_BRANCH` repository variable, if branches should be
