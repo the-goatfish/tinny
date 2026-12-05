@@ -43,12 +43,12 @@ pub struct Cli {
     #[arg(short, long, value_name = "FILE", default_value = "can.json")]
     pub file: PathBuf,
 
-    /// The subcommand/action to perform.
+    /// The action to perform.
     #[command(subcommand)]
     pub action: Actions,
 }
 
-/// Subcommands / Actions supported by the `can` CLI tool.
+/// Actions supported by the `can` CLI tool.
 #[derive(Subcommand, Debug)]
 pub enum Actions {
     /// Creates a new secret at the specified JSON pointer path.
