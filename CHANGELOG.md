@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.0.1-pre.5] - 2026-12-06
+
+
+### Documentation
+- Add protective note ([90c9e1f](https://github.com/the-goatfish/tinny/commit/90c9e1feae826d16238a76721625dbd19b639217))
+- Refine default encryption parameters explanation ([0199593](https://github.com/the-goatfish/tinny/commit/0199593a6c3adcbd18f7a2abaa92edc917e3c4f4))
+- Use action terminology consistently ([0ab18b9](https://github.com/the-goatfish/tinny/commit/0ab18b953d0d10c4f42328e9fcbe6e39404fd36c))
+
+### Chore
+- Don't run builds on main on pushes from release ([5063159](https://github.com/the-goatfish/tinny/commit/5063159775934bfed46885b958f5f230ef3acf9b))
+
 ## [0.0.1-pre.4] - 2026-12-02
 
 
