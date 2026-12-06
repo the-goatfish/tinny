@@ -122,7 +122,7 @@ step after the archives are downloaded and verified.
 
 - A GitHub App, installed on this repository, with read and write access to
   contents and pull requests. It pushes to the protected base branch.
-- A `release` environment, limited to the base branches (`main`, `crate-testing`),
+- A `release` environment, limited to the base branches (`main`, `release-testing`),
   with the App's client ID as variable `RELEASE_APP_CLIENT_ID` and its private key as
   secret `RELEASE_APP_PRIVATE_KEY`.
 - A ruleset on the base branches: restrict updates, require linear history, block
@@ -131,11 +131,12 @@ step after the archives are downloaded and verified.
   button, which "require a pull request" wouldn't.
 - crates.io trusted publishing for the crate: repository `the-goatfish/tinny`,
   workflow `release.yml`, environment `release`.
-- Optionally, a `RELEASE_BASE_BRANCH` repository variable, if branches should be
+- Optionally, a [`RELEASE_BASE_BRANCH`] repository variable, if branches should be
   checked against something other than the default branch.
 
 [mise]: https://mise.jdx.dev/
 [git-cliff]: https://git-cliff.org/
+[`RELEASE_BASE_BRANCH`]: https://github.com/the-goatfish/tinny/settings/variables/actions/RELEASE_BASE_BRANCH
 
 ## Versioning
 
